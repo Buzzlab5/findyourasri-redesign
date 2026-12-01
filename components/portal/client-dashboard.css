@@ -1532,6 +1532,214 @@
   }
 }
 
+/* ---------------------------------------------------------------- email and search */
+.cd-tiles-flat {
+  margin: 0 0 28px;
+}
+.cd-after-tiles {
+  margin: -12px 0 28px;
+}
+.cd-subhead {
+  margin: 36px 0 12px;
+  font: 700 18px/1.35 var(--cd-text);
+}
+.cd-mail {
+  margin-top: 12px;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid var(--cd-hair);
+  border-radius: 12px;
+}
+.cd-mail-head {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-bottom: 14px;
+}
+.cd-mail-head h3 {
+  margin: 0;
+  font: 700 clamp(18px, 2vw, 21px) / 1.3 var(--cd-text);
+}
+.cd-mail-head p {
+  margin: 0;
+}
+.cd-stats {
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.cd-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cd-soft);
+}
+.cd-stats b {
+  font: 700 22px/1.15 var(--cd-text);
+  font-variant-numeric: tabular-nums;
+}
+.cd-stats span {
+  font-size: 13px;
+  color: var(--cd-ink-2);
+}
+.cd-stats small {
+  color: var(--cd-ink-3);
+}
+.cd-mails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.cd-mailmock {
+  margin: 0;
+  border: 1px solid var(--cd-hair);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  font-family: var(--cd-sys);
+  box-shadow: 0 1px 2px rgba(17, 20, 24, 0.04), 0 6px 18px rgba(17, 20, 24, 0.05);
+}
+.cd-mailmock figcaption {
+  padding: 8px 14px;
+  background: var(--cd-soft);
+  border-bottom: 1px solid var(--cd-hair);
+  font: 700 12px/1.4 var(--cd-text);
+  color: var(--cd-ink-3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.cd-mail-meta {
+  padding: 12px 16px;
+  border-bottom: 1px solid #ececec;
+  font-size: 13px;
+  color: #3c4043;
+}
+.cd-mail-meta p {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.cd-mail-meta span {
+  display: inline-block;
+  min-width: 58px;
+  color: #80868b;
+}
+.cd-mail-meta em {
+  font-style: normal;
+  color: #80868b;
+}
+.cd-mail-body {
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #202124;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.cd-mail-body mark {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--cd-accent-soft);
+  color: var(--cd-accent);
+  font-size: 0.92em;
+}
+.cd-gap-quiet {
+  background: var(--cd-soft);
+}
+.cd-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cd-accent-2) !important;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.cd-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cd-muted {
+  color: var(--cd-ink-3) !important;
+}
+.cd-plainlist {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  max-width: 76ch;
+  color: var(--cd-ink-2);
+}
+.cd-plainlist li + li {
+  margin-top: 6px;
+}
+.cd-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cd-hair);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cd-posts li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 18px;
+}
+.cd-posts li + li {
+  border-top: 1px solid var(--cd-hair);
+}
+.cd-posts li > .cd-pill {
+  justify-self: start;
+}
+.cd-posts li > div {
+  display: grid;
+  gap: 2px;
+}
+.cd-posts a,
+.cd-posts strong {
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+.cd-posts a {
+  color: var(--cd-accent-2);
+  text-underline-offset: 3px;
+}
+.cd-posts span {
+  font-size: 14px;
+  color: var(--cd-ink-3);
+}
+.cd-pill-live {
+  background: var(--cd-go-soft);
+  color: var(--cd-go);
+}
+.cd-pill-in-review,
+.cd-pill-submitted {
+  background: var(--cd-accent-soft);
+  color: var(--cd-accent);
+}
+@media (max-width: 900px) {
+  .cd-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cd-mails {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .cd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cd-posts li {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
 /* ---------------------------------------------------------------- footer */
 .cd-foot {
   padding: 36px 0 52px;

@@ -105,6 +105,46 @@ type Plan = {
   toc: { id: string; text: string }[];
   blocks: Block[];
 };
+type Stat = { big: string; what: string; note?: string };
+type MailStep = { label: string; subject: string; body: string };
+type MailCampaign = {
+  id: string;
+  title: string;
+  status: string;
+  window: string;
+  audience: string;
+  sender: string;
+  offer: string;
+  results: Stat[];
+  steps: MailStep[];
+  notes: string[];
+};
+type EmailT = { intro: string; tiles: Stat[]; campaigns: MailCampaign[]; planned: string };
+type SeoT = {
+  asof?: string;
+  search_console?: {
+    window: string;
+    impressions: number;
+    clicks: number;
+    avg_position: number;
+    ctr: string;
+    compared?: string;
+  } | null;
+  series?: { label: string; impressions: number; clicks: number; avg_position: number }[];
+  rankings?: {
+    query: string;
+    position: number;
+    clicks: number;
+    impressions: number;
+    page: string;
+    before?: string | null;
+  }[];
+  ai?: { window: string; summary: string; findings: string[] } | null;
+  posts?: { title: string; url: string; status: string; published?: string | null; target: string }[];
+  listings?: { name: string; status: string; note: string }[];
+  fixes?: { date: string; what: string; status: string }[];
+  gaps?: string[];
+};
 type Payload = {
   client: string;
   viewer: string;
@@ -119,14 +159,22 @@ type Payload = {
   ads: Ad[];
   reports: Report[];
   plans?: Plan[];
+  email?: EmailT | null;
+  seo?: SeoT | null;
   contact: { name: string; role: string };
   footer: { provenance: string; snapshot: string; privacy: string };
 };
 
-type Tab = 'overview' | 'campaigns' | 'ads' | 'plan' | 'reports';
-const ALL_TABS: Tab[] = ['overview', 'campaigns', 'ads', 'plan', 'reports'];
+type Tab = 'overview' | 'campaigns' | 'ads' | 'email' | 'search' | 'plan' | 'reports';
+const ALL_TABS: Tab[] = ['overview', 'campaigns', 'ads', 'email', 'search', 'plan', 'reports'];
 
 const STATUS_LABEL: Record<string, string> = {
+  live: 'Live',
+  'in review': 'In review',
+  draft: 'Draft',
+  submitted: 'Submitted',
+  'to do': 'To do',
+  open: 'Open',
   running: 'Running',
   paused: 'Paused',
   held: 'Held',
@@ -906,6 +954,289 @@ function Reports({ c }: { c: Payload }) {
   );
 }
 
+/* ------------------------------------------------------------------ email */
+/** Per-guest variables are written in [brackets] in the copy; they show as tags, the way the guest's own value would sit. */
+function MailBody({ text }: { text: string }) {
+  const parts = text.split(/(\[[^\]]+\])/g);
+  return (
+    <div className="cd-mail-body">
+      {parts.map((p, i) => (p.startsWith('[') && p.endsWith(']') ? <mark key={i}>{p.slice(1, -1)}</mark> : <span key={i}>{p}</span>))}
+    </div>
+  );
+}
+
+function EmailView({ e, go }: { e: EmailT; go: (t: Tab) => void }) {
+  return (
+    <section className="cd-sec">
+      <div className="cd-in">
+        <SectionHead kick="Email" title="Emails to your past guests" sub={e.intro} />
+        <div className="cd-tiles cd-tiles-flat">
+          {e.tiles.map((t) => (
+            <div className="cd-tile" key={t.what}>
+              <span className="cd-big">{t.big}</span>
+              <span className="cd-what">{t.what}</span>
+              {t.note ? <span className="cd-note">{t.note}</span> : null}
+            </div>
+          ))}
+        </div>
+        {e.campaigns.map((c) => (
+          <article key={c.id} className="cd-mail">
+            <header className="cd-mail-head">
+              <Pill status={c.status} />
+              <h3>{c.title}</h3>
+              <p className="cd-note">{c.window}</p>
+            </header>
+            <dl className="cd-facts">
+              <div>
+                <dt>The offer</dt>
+                <dd>{c.offer}</dd>
+              </div>
+              <div>
+                <dt>Who gets it</dt>
+                <dd>{c.audience}</dd>
+              </div>
+              <div>
+                <dt>Sent from</dt>
+                <dd>{c.sender}</dd>
+              </div>
+            </dl>
+            <div className="cd-stats">
+              {c.results.map((r) => (
+                <div key={r.what}>
+                  <b>{r.big}</b>
+                  <span>
+                    {r.what}
+                    {r.note ? <small> · {r.note}</small> : null}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="cd-mails">
+              {c.steps.map((st) => (
+                <figure key={st.label} className="cd-mailmock">
+                  <figcaption>{st.label}</figcaption>
+                  <div className="cd-mail-meta">
+                    <p>
+                      <span>From</span> {c.sender.split(',')[0]}
+                    </p>
+                    <p>
+                      <span>Subject</span> {st.subject || <em>a reply in the same thread as email 1</em>}
+                    </p>
+                  </div>
+                  <MailBody text={st.body} />
+                </figure>
+              ))}
+            </div>
+            {c.notes.map((n) => (
+              <p key={n} className="cd-gap cd-gap-quiet">
+                {n}
+              </p>
+            ))}
+          </article>
+        ))}
+        {e.planned ? (
+          <p className="cd-next">
+            <span>Next</span> {e.planned}{' '}
+            <button type="button" className="cd-linkbtn" onClick={() => go('plan')}>
+              Open the plan
+            </button>
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ search */
+const fmt = (n: number) => n.toLocaleString('en-AU');
+/** Google reports positions as averages to four places; one is all a reader needs. */
+const pos = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+function SearchView({ s }: { s: SeoT }) {
+  const sc = s.search_console;
+  return (
+    <section className="cd-sec">
+      <div className="cd-in">
+        <SectionHead
+          kick="Search"
+          title="How you show up on Google and in AI answers"
+          sub="Where your pages rank, what people searched to find you, the articles we have written for your site, and the listings that point to it."
+        />
+        {sc ? (
+          <>
+            <div className="cd-tiles cd-tiles-flat">
+              <div className="cd-tile">
+                <span className="cd-big">{fmt(sc.impressions)}</span>
+                <span className="cd-what">Times you appeared on Google</span>
+                <span className="cd-note">{sc.window}</span>
+              </div>
+              <div className="cd-tile">
+                <span className="cd-big">{fmt(sc.clicks)}</span>
+                <span className="cd-what">Clicks to your site</span>
+                <span className="cd-note">{sc.ctr} of those who saw you</span>
+              </div>
+              <div className="cd-tile">
+                <span className="cd-big">{pos(sc.avg_position)}</span>
+                <span className="cd-what">Average position</span>
+                <span className="cd-note">across every search you appeared in</span>
+              </div>
+              {s.posts ? (
+                <div className="cd-tile">
+                  <span className="cd-big">{s.posts.filter((p) => p.status === 'live').length}</span>
+                  <span className="cd-what">Articles live</span>
+                  <span className="cd-note">{s.posts.filter((p) => p.status !== 'live').length} more in review or draft</span>
+                </div>
+              ) : null}
+            </div>
+            {sc.compared ? <p className="cd-sub cd-after-tiles">{sc.compared}</p> : null}
+          </>
+        ) : null}
+
+        {s.rankings?.length ? (
+          <>
+            <h3 className="cd-subhead">What people searched, and where you ranked</h3>
+            <div className="cd-doc-table" tabIndex={0} role="region" aria-label="Rankings table, scrolls sideways">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Search</th>
+                    <th>Position</th>
+                    <th>Before</th>
+                    <th>Clicks</th>
+                    <th>Seen</th>
+                    <th>Page</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.rankings.map((r) => (
+                    <tr key={r.query}>
+                      <td>{r.query}</td>
+                      <td className="cd-num">{pos(r.position)}</td>
+                      <td className="cd-muted">{r.before ?? ''}</td>
+                      <td className="cd-num">{fmt(r.clicks)}</td>
+                      <td className="cd-num">{fmt(r.impressions)}</td>
+                      <td className="cd-muted">{r.page ? <code>{r.page}</code> : null}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="cd-note">Position 1 is the top of the page. Google reports an average across every time you appeared.</p>
+          </>
+        ) : null}
+
+        {s.series && s.series.length > 1 ? (
+          <>
+            <h3 className="cd-subhead">Over time</h3>
+            <div className="cd-doc-table" tabIndex={0} role="region" aria-label="Search over time">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Window</th>
+                    <th>Seen</th>
+                    <th>Clicks</th>
+                    <th>Average position</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.series.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.label}</td>
+                      <td className="cd-num">{fmt(r.impressions)}</td>
+                      <td className="cd-num">{fmt(r.clicks)}</td>
+                      <td className="cd-num">{r.avg_position}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : null}
+
+        {s.ai ? (
+          <>
+            <h3 className="cd-subhead">In AI answers</h3>
+            <div className="cd-results">
+              <p>{s.ai.summary}</p>
+            </div>
+            <ul className="cd-plainlist">
+              {s.ai.findings.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <p className="cd-note">{s.ai.window}</p>
+          </>
+        ) : null}
+
+        {s.posts?.length ? (
+          <>
+            <h3 className="cd-subhead">Articles on your site</h3>
+            <ul className="cd-posts">
+              {s.posts.map((p) => (
+                <li key={p.url || p.title}>
+                  <Pill status={p.status} />
+                  <div>
+                    {p.status === 'live' && p.url ? (
+                      <a href={p.url} target="_blank" rel="noreferrer">
+                        {p.title}
+                      </a>
+                    ) : (
+                      <strong>{p.title}</strong>
+                    )}
+                    <span>
+                      {p.published ? `${p.published} · ` : ''}Written for: {p.target}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {s.listings?.length ? (
+          <>
+            <h3 className="cd-subhead">Listings and links to your site</h3>
+            <ul className="cd-posts">
+              {s.listings.map((l) => (
+                <li key={l.name}>
+                  <Pill status={l.status} />
+                  <div>
+                    <strong>{l.name}</strong>
+                    <span>{l.note}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {s.fixes?.length ? (
+          <>
+            <h3 className="cd-subhead">What we have fixed on your site for search</h3>
+            <div className="cd-story">
+              <ol>
+                {s.fixes.map((f) => (
+                  <li key={f.date + f.what}>
+                    <span>{f.date}</span>
+                    {f.what}
+                    {f.status !== 'live' ? ` (${STATUS_LABEL[f.status] ?? f.status})` : ''}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </>
+        ) : null}
+
+        {s.gaps?.map((g) => (
+          <p key={g} className="cd-gap">
+            <span>Worth knowing</span> {g}
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------------------------------------------ the plan */
 function Rich({ s }: { s: Span[] }) {
   return (
@@ -1132,6 +1463,8 @@ function Dashboard({ c, onSignOut }: { c: Payload; onSignOut: () => void }) {
     { key: 'overview', label: 'Overview', count: '' },
     { key: 'campaigns', label: 'Campaigns', count: String(c.briefs.length) },
     { key: 'ads', label: 'Ads', count: String(c.ads.length) },
+    ...(c.email ? [{ key: 'email' as Tab, label: 'Email', count: '' }] : []),
+    ...(c.seo ? [{ key: 'search' as Tab, label: 'Search', count: '' }] : []),
     ...(plan ? [{ key: 'plan' as Tab, label: plan.tab, count: '' }] : []),
     { key: 'reports', label: 'Reports', count: String(c.reports.length) },
   ];
@@ -1186,6 +1519,8 @@ function Dashboard({ c, onSignOut }: { c: Payload; onSignOut: () => void }) {
           />
         ) : null}
         {tab === 'ads' ? <Ads c={c} brief={adBrief} setBrief={setAdBrief} /> : null}
+        {tab === 'email' && c.email ? <EmailView e={c.email} go={go} /> : null}
+        {tab === 'search' && c.seo ? <SearchView s={c.seo} /> : null}
         {tab === 'plan' && plan ? <PlanView plan={plan} /> : null}
         {tab === 'reports' ? <Reports c={c} /> : null}
       </main>
