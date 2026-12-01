@@ -1,0 +1,1 @@
+{"v": 1, "kdf": "PBKDF2-SHA256", "rounds": 600000, "salt": "4BfRssSbGG291U4NVSh4Pw==", "cipher": "AES-256-GCM", "login": "name+password"}
