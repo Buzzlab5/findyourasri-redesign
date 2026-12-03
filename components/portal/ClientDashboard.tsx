@@ -145,6 +145,38 @@ type SeoT = {
   fixes?: { date: string; what: string; status: string }[];
   gaps?: string[];
 };
+type Tally = { bookings: number; guests: number; value: number };
+type Week = {
+  start: string;
+  label: string;
+  end_label: string;
+  now: number;
+  ly: number;
+  now_guests: number;
+  ly_guests: number;
+  now_made: number;
+  ly_made: number;
+};
+type Sailing = {
+  product: string;
+  when: string;
+  date: string;
+  seats: number;
+  sold: number;
+  left: number;
+  closed: boolean;
+};
+type BookingsT = {
+  read_human: string;
+  window: string;
+  window_ly: string;
+  tiles: Stat[];
+  weeks: Week[];
+  products: { name: string; now: Tally; ly: Tally }[];
+  channels: { name: string; now: Tally; ly: Tally }[];
+  sailings: Sailing[];
+  notes: string[];
+};
 type Payload = {
   client: string;
   viewer: string;
@@ -161,12 +193,13 @@ type Payload = {
   plans?: Plan[];
   email?: EmailT | null;
   seo?: SeoT | null;
+  bookings?: BookingsT | null;
   contact: { name: string; role: string };
   footer: { provenance: string; snapshot: string; privacy: string };
 };
 
-type Tab = 'overview' | 'campaigns' | 'ads' | 'email' | 'search' | 'plan' | 'reports';
-const ALL_TABS: Tab[] = ['overview', 'campaigns', 'ads', 'email', 'search', 'plan', 'reports'];
+type Tab = 'overview' | 'bookings' | 'campaigns' | 'ads' | 'email' | 'search' | 'plan' | 'reports';
+const ALL_TABS: Tab[] = ['overview', 'bookings', 'campaigns', 'ads', 'email', 'search', 'plan', 'reports'];
 
 const STATUS_LABEL: Record<string, string> = {
   live: 'Live',
@@ -1052,6 +1085,240 @@ const fmt = (n: number) => n.toLocaleString('en-AU');
 /** Google reports positions as averages to four places; one is all a reader needs. */
 const pos = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
+/* ---------------------------------------------------------------- bookings */
+/** A clean ceiling and step for the axis: 0 / 50 / 100 / 150 / 200, never 0 / 47 / 94. */
+const bookingsWord = (n: number) => (n === 1 ? 'booking' : 'bookings');
+
+function niceScale(max: number) {
+  const raw = Math.max(max, 1) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? raw;
+  return { top: Math.ceil(Math.max(max, 1) / step) * step, step };
+}
+
+function WeekChart({ weeks }: { weeks: Week[] }) {
+  const [on, setOn] = useState<number | null>(null);
+  const { top, step } = niceScale(Math.max(...weeks.map((w) => Math.max(w.now, w.ly))));
+  const ticks: number[] = [];
+  for (let t = 0; t <= top; t += step) ticks.push(t);
+  const pct = (n: number) => `${(100 * n) / top}%`;
+  const w = on === null ? null : weeks[on];
+  return (
+    <figure className="cd-wk">
+      <div className="cd-wk-legend" aria-hidden="true">
+        <span>
+          <i className="cd-wk-key-bar" /> This season
+        </span>
+        <span>
+          <i className="cd-wk-key-ly" /> The same week last year
+        </span>
+      </div>
+      <div className="cd-wk-frame">
+        <div className="cd-wk-y" aria-hidden="true">
+          {ticks.map((t) => (
+            <span key={t} style={{ bottom: pct(t) }}>
+              {fmt(t)}
+            </span>
+          ))}
+        </div>
+        <div className="cd-wk-plot" onMouseLeave={() => setOn(null)}>
+          {ticks.map((t) => (
+            <span key={t} className="cd-wk-grid" style={{ bottom: pct(t) }} aria-hidden="true" />
+          ))}
+          {weeks.map((x, i) => (
+            <button
+              key={x.start}
+              type="button"
+              className="cd-wk-col"
+              data-on={on === i ? '' : undefined}
+              aria-label={`Week of ${x.label} to ${x.end_label}: ${x.now} of ${x.now_made} ${bookingsWord(x.now_made)} made still confirmed; last year ${x.ly} of ${x.ly_made}`}
+              onMouseEnter={() => setOn(i)}
+              onFocus={() => setOn(i)}
+              onBlur={() => setOn(null)}
+            >
+              <span className="cd-wk-bar" style={{ height: pct(x.now) }} />
+              <span className="cd-wk-ly" style={{ bottom: pct(x.ly) }} />
+            </button>
+          ))}
+          {w && on !== null ? (
+            <div
+              className="cd-wk-tip"
+              role="status"
+              style={{ left: `${((on + 0.5) * 100) / weeks.length}%` }}
+              data-side={on > weeks.length / 2 ? 'left' : 'right'}
+            >
+              <p className="cd-wk-tip-head">
+                {w.label} to {w.end_label}
+              </p>
+              <p>
+                <i className="cd-wk-key-bar" />
+                <b>{fmt(w.now)}</b> still confirmed, of {fmt(w.now_made)} {bookingsWord(w.now_made)} made
+              </p>
+              <p>
+                <i className="cd-wk-key-ly" />
+                <b>{fmt(w.ly)}</b> last year, of {fmt(w.ly_made)} made
+              </p>
+            </div>
+          ) : null}
+        </div>
+        <div className="cd-wk-x" aria-hidden="true">
+          {weeks.map((x, i) => (
+            <span key={x.start} data-k2={i % 2 ? '' : undefined} data-k4={i % 4 ? '' : undefined}>
+              {x.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <details className="cd-wk-table">
+        <summary>Show the numbers</summary>
+        <div className="cd-doc-table" tabIndex={0} role="region" aria-label="Bookings by week">
+          <table>
+            <thead>
+              <tr>
+                <th>Week</th>
+                <th className="cd-num">Made</th>
+                <th className="cd-num">Still confirmed</th>
+                <th className="cd-num">Last year made</th>
+                <th className="cd-num">Still confirmed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map((x) => (
+                <tr key={x.start}>
+                  <td>
+                    {x.label} to {x.end_label}
+                  </td>
+                  <td className="cd-num">{fmt(x.now_made)}</td>
+                  <td className="cd-num">{fmt(x.now)}</td>
+                  <td className="cd-num cd-muted">{fmt(x.ly_made)}</td>
+                  <td className="cd-num cd-muted">{fmt(x.ly)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </figure>
+  );
+}
+
+function SplitTable({ label, rows }: { label: string; rows: BookingsT['products'] }) {
+  return (
+    <div className="cd-doc-table" tabIndex={0} role="region" aria-label={label}>
+      <table>
+        <thead>
+          <tr>
+            <th>{label}</th>
+            <th className="cd-num">Confirmed</th>
+            <th className="cd-num">Last year</th>
+            <th className="cd-num">Value, AUD</th>
+            <th className="cd-num">Last year</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td>{r.name}</td>
+              <td className="cd-num">{fmt(r.now.bookings)}</td>
+              <td className="cd-num cd-muted">{fmt(r.ly.bookings)}</td>
+              <td className="cd-num">{fmt(r.now.value)}</td>
+              <td className="cd-num cd-muted">{fmt(r.ly.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BookingsView({ b }: { b: BookingsT }) {
+  const products = [...new Set(b.sailings.map((s) => s.product))];
+  return (
+    <section className="cd-sec">
+      <div className="cd-in">
+        <SectionHead
+          kick="Bookings"
+          title="What was booked, as Rezdy holds it"
+          sub={`Bookings made in the last four weeks, ${b.window}, and how many are still confirmed, beside the same days last year, ${b.window_ly}. Read on ${b.read_human}.`}
+        />
+        <div className="cd-tiles cd-tiles-flat">
+          {b.tiles.map((t) => (
+            <div className="cd-tile" key={t.what}>
+              <span className="cd-big">{t.big}</span>
+              <span className="cd-what">{t.what}</span>
+              {t.note ? <span className="cd-note">{t.note}</span> : null}
+            </div>
+          ))}
+        </div>
+
+        <h3 className="cd-subhead">Bookings made each week that are still confirmed</h3>
+        <WeekChart weeks={b.weeks} />
+
+        <div className="cd-bk-split">
+          <div>
+            <h3 className="cd-subhead">By what was booked, last four weeks</h3>
+            <SplitTable label="Booked" rows={b.products} />
+          </div>
+          <div>
+            <h3 className="cd-subhead">By where it was booked</h3>
+            <SplitTable label="Booked through" rows={b.channels} />
+          </div>
+        </div>
+
+        {b.sailings.length ? (
+          <>
+            <h3 className="cd-subhead">Seats on the coming sailings</h3>
+            <div className="cd-seats">
+              {products.map((p) => (
+                <div key={p} className="cd-seat-group">
+                  <h4>{p}</h4>
+                  <ul>
+                    {b.sailings
+                      .filter((s) => s.product === p)
+                      .map((s) => (
+                        <li key={s.date + s.when} data-closed={s.closed ? '' : undefined}>
+                          <span className="cd-seat-when">{s.when}</span>
+                          <span
+                            className="cd-seat-bar"
+                            role="img"
+                            aria-label={s.closed ? 'No seats open' : `${s.sold} of ${s.seats} seats sold`}
+                          >
+                            {s.closed ? null : (
+                              <span
+                                style={{
+                                  width: `${(100 * s.sold) / Math.max(s.seats, 1)}%`,
+                                }}
+                              />
+                            )}
+                          </span>
+                          <span className="cd-seat-fig">
+                            {s.closed ? (
+                              'No seats open'
+                            ) : (
+                              <>
+                                <b>{fmt(s.sold)}</b> of {fmt(s.seats)} sold
+                              </>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        <ul className="cd-bk-notes">
+          {b.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function SearchView({ s }: { s: SeoT }) {
   const sc = s.search_console;
   return (
@@ -1461,6 +1728,7 @@ function Dashboard({ c, onSignOut }: { c: Payload; onSignOut: () => void }) {
   const plan = c.plans?.[0];
   const tabs: { key: Tab; label: string; count: string }[] = [
     { key: 'overview', label: 'Overview', count: '' },
+    ...(c.bookings ? [{ key: 'bookings' as Tab, label: 'Bookings', count: '' }] : []),
     { key: 'campaigns', label: 'Campaigns', count: String(c.briefs.length) },
     { key: 'ads', label: 'Ads', count: String(c.ads.length) },
     ...(c.email ? [{ key: 'email' as Tab, label: 'Email', count: '' }] : []),
@@ -1507,6 +1775,7 @@ function Dashboard({ c, onSignOut }: { c: Payload; onSignOut: () => void }) {
 
       <main className="cd-main">
         {tab === 'overview' ? <Overview c={c} go={go} /> : null}
+        {tab === 'bookings' && c.bookings ? <BookingsView b={c.bookings} /> : null}
         {tab === 'campaigns' ? (
           <Campaigns
             key={focus}

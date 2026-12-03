@@ -1862,3 +1862,283 @@
     padding: 18px;
   }
 }
+
+/* ---------------------------------------------------------------- bookings
+ * The weekly chart is emphasis, not categories: this season in the navy accent, last year as a grey tick in the same
+ * column, so the two meet on one axis. Columns cap at 24px with a 4px rounded top, square at the baseline; the grid is
+ * a solid hairline; every figure is also in the table under "Show the numbers". */
+.cd-wk {
+  margin: 0;
+  --wk-ly: #6f7a87;
+}
+.cd-wk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-bottom: 12px;
+  color: var(--cd-ink-2);
+  font-size: 14px;
+}
+.cd-wk-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cd-wk-key-bar,
+.cd-wk-key-ly {
+  display: inline-block;
+  flex: none;
+}
+.cd-wk-key-bar {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--cd-accent-2);
+}
+.cd-wk-key-ly {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--wk-ly);
+}
+.cd-wk-frame {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: 240px auto;
+}
+.cd-wk-y {
+  position: relative;
+  color: var(--cd-ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.cd-wk-y span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(50%);
+  line-height: 1;
+}
+.cd-wk-plot {
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--cd-line);
+}
+.cd-wk-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--cd-hair);
+  pointer-events: none;
+}
+.cd-wk-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+.cd-wk-col:focus-visible {
+  outline: 2px solid var(--cd-accent-2);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.cd-wk-col[data-on] {
+  background: var(--cd-soft);
+}
+.cd-wk-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(24px, calc(100% - 4px));
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: var(--cd-accent-2);
+}
+.cd-wk-col[data-on] .cd-wk-bar {
+  background: var(--cd-accent);
+}
+.cd-wk-ly {
+  position: absolute;
+  left: 50%;
+  width: min(32px, calc(100% - 2px));
+  height: 2px;
+  transform: translate(-50%, 50%);
+  border-radius: 1px;
+  background: var(--wk-ly);
+  box-shadow: 0 0 0 2px var(--cd-ground);
+}
+.cd-wk-x {
+  grid-column: 2;
+  display: flex;
+  padding-top: 8px;
+  color: var(--cd-ink-3);
+  font-size: 12px;
+}
+.cd-wk-x span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+}
+/* The last week's label would run past the plot's right edge in a narrow column, so it hangs to the left instead. */
+.cd-wk-x span:last-child {
+  display: flex;
+  justify-content: flex-end;
+}
+.cd-wk-tip {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  min-width: 190px;
+  padding: 10px 12px;
+  border: 1px solid var(--cd-hair);
+  border-radius: 8px;
+  background: var(--cd-ground);
+  box-shadow: 0 6px 18px rgba(17, 20, 24, 0.1);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.cd-wk-tip[data-side='right'] {
+  transform: translateX(14px);
+}
+.cd-wk-tip[data-side='left'] {
+  transform: translateX(calc(-100% - 14px));
+}
+.cd-wk-tip p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--cd-ink-2);
+}
+.cd-wk-tip b {
+  color: var(--cd-ink);
+}
+.cd-wk-tip-head {
+  margin-bottom: 4px !important;
+  color: var(--cd-ink-3) !important;
+  font-size: 12px;
+}
+.cd-wk-table {
+  margin-top: 16px;
+}
+.cd-wk-table summary {
+  color: var(--cd-accent-2);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cd-wk-table .cd-doc-table {
+  margin-top: 10px;
+}
+/* Short figure tables: no 640px floor, so both fit side by side; a phone still scrolls them sideways if needed. */
+.cd-bk-split .cd-doc-table table,
+.cd-wk-table .cd-doc-table table {
+  min-width: 0;
+}
+.cd-bk-split td:first-child {
+  white-space: normal;
+}
+.cd-bk-split th.cd-num,
+.cd-wk-table th.cd-num {
+  text-align: right;
+}
+.cd-bk-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 32px;
+}
+.cd-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px 32px;
+}
+.cd-seat-group h4 {
+  margin: 0 0 6px;
+  font: 600 15px/1.4 var(--cd-text);
+}
+.cd-seat-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cd-seat-group li {
+  display: grid;
+  grid-template-columns: 128px 1fr 120px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--cd-hair);
+  font-size: 14px;
+}
+.cd-seat-when {
+  color: var(--cd-ink-2);
+  white-space: nowrap;
+}
+.cd-seat-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--cd-accent-soft);
+  overflow: hidden;
+}
+.cd-seat-bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--cd-accent-2);
+}
+.cd-seat-fig {
+  color: var(--cd-ink-2);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cd-seat-group li[data-closed] .cd-seat-bar {
+  background: repeating-linear-gradient(135deg, var(--cd-soft-2) 0 4px, var(--cd-ground) 4px 8px);
+}
+.cd-seat-group li[data-closed] .cd-seat-fig {
+  color: var(--cd-warn);
+  font-weight: 600;
+}
+.cd-bk-notes {
+  margin: 32px 0 0;
+  padding: 16px 0 0 18px;
+  border-top: 1px solid var(--cd-hair);
+  color: var(--cd-ink-3);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.cd-bk-notes li + li {
+  margin-top: 4px;
+}
+@media (max-width: 900px) {
+  .cd-bk-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-wk-x span[data-k2] {
+    visibility: hidden;
+  }
+}
+@media (max-width: 600px) {
+  .cd-wk-frame {
+    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-rows: 200px auto;
+  }
+  .cd-wk-x span[data-k4] {
+    visibility: hidden;
+  }
+  .cd-seats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-seat-group li {
+    grid-template-columns: 104px 1fr auto;
+    gap: 10px;
+  }
+}
