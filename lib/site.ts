@@ -134,6 +134,11 @@ export const pages = {
     description:
       'Start with a day on site. We spend a day with your team, then come back with a plan and a number.',
   },
+  shop: {
+    path: '/shop/',
+    title: 'Shop | Asri',
+    description: 'Prints from the Asri archive, and merchandise.',
+  },
   thankYou: {
     path: '/thank-you/',
     title: 'Thank You | Asri',
